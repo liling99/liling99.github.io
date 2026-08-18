@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂互动 · 实时交易统计</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+        body {
+            background: #f0f6fb;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .game-container {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 40px;
+            padding: 28px 30px 40px;
+            box-shadow: 0 16px 40px rgba(0,20,40,0.15);
+        }
+        h1 { font-size: 2.2rem; color: #1a2e3f; margin: 0 0 4px 0; }
+        .subhead { color: #4a6a7f; margin-bottom: 20px; border-left: 4px solid #4a8bb7; padding-left: 16px; }
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px 40px;
+            background: #eaf1f8;
+            padding: 12px 24px;
+            border-radius: 60px;
+            margin-bottom: 24px;
+            font-weight: 500;
+            color: #1f3b4d;
+            align-items: center;
+        }
+        .status-bar span { display: inline-flex; align-items: center; gap: 8px; }
+        .badge { background: #1f3b4d; color: white; border-radius: 40px; padding: 0 14px; font-weight: 600; line-height: 1.8; }
+        .round-badge { background: #2a5f7a; color: white; padding: 4px 24px; border-radius: 60px; font-weight: 600; font-size: 1.2rem; }
+        .grid-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 18px 0 24px; }
+        .product-card {
+            background: #f9fcff;
+            border-radius: 28px;
+            padding: 18px 18px 22px;
+            border: 2px solid #dce8f2;
+            transition: 0.2s;
+        }
+        .product-title {
+            font-weight: 700;
+            font-size: 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px dashed #d3e1ec;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+        .price-tag { background: #2a4a5e; color: white; border-radius: 40px; padding: 0 16px; font-size: 0.9rem; line-height: 2; }
+        .stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef4f8; font-size: 1rem; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #3f5e72; }
+        .stat-value { font-weight: 600; color: #0f2a3b; }
+        .profit-highlight { background: #d4edda; padding: 2px 14px; border-radius: 40px; color: #0e5a2b; }
+        .sales-highlight { background: #d0e4f0; padding: 2px 14px; border-radius: 40px; color: #1a4b66; }
+        .choice-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 18px 0 20px; }
+        .panel { background: #f3f8fe; border-radius: 28px; padding: 18px 20px 22px; border: 1px solid #d3e2f0; }
+        .panel h3 { margin: 0 0 12px 0; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .choice-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        .choice-btn {
+            padding: 8px 18px;
+            border-radius: 60px;
+            border: 2px solid #b6cedf;
+            background: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.15s;
+            flex: 1 0 auto;
+        }
+        .choice-btn:hover { background: #dce8f2; transform: scale(0.97); }
+        .choice-btn.active { background: #1f3b4d; color: white; border-color: #1f3b4d; }
+        .choice-btn.seller-btn.active { background: #1f5a7a; border-color: #1f5a7a; }
+        .choice-btn.buyer-btn.active { background: #1f7b4d; border-color: #1f7b4d; }
+        .panel-footer { margin-top: 12px; font-size: 0.9rem; color: #3a5f74; }
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+            background: #eaf1f8;
+            padding: 14px 24px;
+            border-radius: 60px;
+            margin: 12px 0 10px;
+        }
+        .btn {
+            padding: 10px 28px;
+            border-radius: 60px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.15s;
+            border: 1px solid transparent;
+        }
+        .btn-primary { background: #1f3b4d; color: white; }
+        .btn-primary:hover { background: #2a4f66; transform: scale(0.97); }
+        .btn-success { background: #1f7b4d; color: white; }
+        .btn-success:hover { background: #2a9360; transform: scale(0.97); }
+        .btn-outline { background: white; border: 1px solid #7f9eb3; color: #1f3b4d; }
+        .btn-outline:hover { background: #d4e2ed; }
+        .btn:active { transform: scale(0.93); }
+        .footer-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 12px; color: #3b5f74; }
+        .toast-message {
+            background: #2a5f7a;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: inline-block;
+        }
+        @media (max-width: 780px) { .grid-3col { grid-template-columns: 1fr; } .choice-panels { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div style="display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline;">
+        <div><h1>🎯 市场博弈 · 课堂互动</h1><div class="subhead">卖家选择上架产品 · 买家选择购买产品 · 匹配成交</div></div>
+        <div class="round-badge" id="roundDisplay">第 1 轮</div>
+    </div>
+
+    <!-- 状态栏，包含提示信息 -->
+    <div class="status-bar" id="statusBar">
+        <span>🧑‍💼 卖家 <span class="badge" id="sellerCount">30</span> 人</span>
+        <span>🛒 买家 <span class="badge" id="buyerCount">60</span> 人</span>
+        <span>📦 产品: 低 · 中 · 高</span>
+        <span id="totalProfitDisplay" style="font-weight:600;">总利润: 0</span>
+        <span id="messageDisplay" class="toast-message" style="background: #4a6a7f;">等待选择...</span>
+    </div>
+
+    <!-- 产品卡片 -->
+    <div class="grid-3col" id="productGrid"></div>
+
+    <!-- 选择面板 -->
+    <div class="choice-panels">
+        <div class="panel">
+            <h3>🧑‍💼 卖家选择 <span style="font-size:0.8rem;font-weight:400;color:#3a6a7a;">（点击选择您要上架的产品）</span></h3>
+            <div class="choice-buttons" id="sellerChoiceGroup">
+                <button class="choice-btn seller-btn" data-role="seller" data-product="0">📉 低价方案</button>
+                <button class="choice-btn seller-btn" data-role="seller" data-product="1">📊 中价方案</button>
+                <button class="choice-btn seller-btn" data-role="seller" data-product="2">📈 高价方案</button>
+            </div>
+            <div class="panel-footer" id="sellerStatus">已选择: <span id="sellerSelectedCount">0</span> / 30 人</div>
+        </div>
+        <div class="panel">
+            <h3>🛒 买家选择 <span style="font-size:0.8rem;font-weight:400;color:#3a6a7a;">（点击选择您要购买的产品）</span></h3>
+            <div class="choice-buttons" id="buyerChoiceGroup">
+                <button class="choice-btn buyer-btn" data-role="buyer" data-product="0">📉 低价方案</button>
+                <button class="choice-btn buyer-btn" data-role="buyer" data-product="1">📊 中价方案</button>
+                <button class="choice-btn buyer-btn" data-role="buyer" data-product="2">📈 高价方案</button>
+            </div>
+            <div class="panel-footer" id="buyerStatus">已选择: <span id="buyerSelectedCount">0</span> / 60 人</div>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="action-row">
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button class="btn btn-primary" id="confirmTradeBtn">✅ 确认交易 & 统计</button>
+            <button class="btn btn-success" id="resetRoundBtn">🔄 重置第二轮</button>
+        </div>
+        <div><button class="btn btn-outline" id="resetAllBtn">🔁 全部重置（返回第一轮）</button></div>
+    </div>
+
+    <div class="footer-meta">
+        <span>💡 操作说明：点击按钮选择产品，全部选完后点击「确认交易」计算成交结果</span>
+        <span style="font-size:0.85rem;">双击标题可快速重置</span>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // 配置
+        const SELLER_COUNT = 30;
+        const BUYER_COUNT = 60;
+        const PRODUCTS = [
+            { id: 0, name: '低价方案', price: 20, profit: 5 },
+            { id: 1, name: '中价方案', price: 40, profit: 15 },
+            { id: 2, name: '高价方案', price: 70, profit: 30 }
+        ];
+
+        // 状态
+        let round = 1;
+        let sellerChoices = new Array(SELLER_COUNT).fill(-1);
+        let buyerChoices = new Array(BUYER_COUNT).fill(-1);
+        let stats = [
+            { productId: 0, sellerCount: 0, buyerCount: 0, sales: 0, profit: 0 },
+            { productId: 1, sellerCount: 0, buyerCount: 0, sales: 0, profit: 0 },
+            { productId: 2, sellerCount: 0, buyerCount: 0, sales: 0, profit: 0 }
+        ];
+
+        // DOM
+        const productGrid = document.getElementById('productGrid');
+        const sellerStatus = document.getElementById('sellerSelectedCount');
+        const buyerStatus = document.getElementById('buyerSelectedCount');
+        const totalProfitDisplay = document.getElementById('totalProfitDisplay');
+        const roundDisplay = document.getElementById('roundDisplay');
+        const messageDisplay = document.getElementById('messageDisplay');
+
+        // 工具：更新计数
+        function updateSelectedCounts() {
+            const s = sellerChoices.filter(v => v !== -1).length;
+            const b = buyerChoices.filter(v => v !== -1).length;
+            sellerStatus.textContent = s;
+            buyerStatus.textContent = b;
+            return { s, b };
+        }
+
+        // 计算交易（核心逻辑）
+        function computeTrade() {
+            const sellerCounts = [0, 0, 0];
+            const buyerCounts = [0, 0, 0];
+
+            for (let i = 0; i < SELLER_COUNT; i++) {
+                const choice = sellerChoices[i];
+                if (choice !== -1) sellerCounts[choice]++;
+            }
+            for (let i = 0; i < BUYER_COUNT; i++) {
+                const choice = buyerChoices[i];
+                if (choice !== -1) buyerCounts[choice]++;
+            }
+
+            for (let i = 0; i < 3; i++) {
+                stats[i].sellerCount = sellerCounts[i];
+                stats[i].buyerCount = buyerCounts[i];
+                const sales = Math.min(sellerCounts[i], buyerCounts[i]);
+                stats[i].sales = sales;
+                stats[i].profit = sales * PRODUCTS[i].profit;
+            }
+
+            // 更新总利润显示
+            let total = 0;
+            for (let i = 0; i < 3; i++) total += stats[i].profit;
+            totalProfitDisplay.textContent = `总利润: ${total}`;
+        }
+
+        // 渲染产品卡片
+        function renderCards() {
+            productGrid.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const p = PRODUCTS[i];
+                const s = stats[i];
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="product-title">${p.name} <span class="price-tag">💰 ${p.price}</span></div>
+                    <div class="stat-row"><span class="stat-label">🧑‍💼 卖家数</span><span class="stat-value">${s.sellerCount}</span></div>
+                    <div class="stat-row"><span class="stat-label">🛒 买家数</span><span class="stat-value">${s.buyerCount}</span></div>
+                    <div class="stat-row"><span class="stat-label">📦 成交量</span><span class="stat-value sales-highlight">${s.sales}</span></div>
+                    <div class="stat-row"><span class="stat-label">📈 利润额</span><span class="stat-value profit-highlight">${s.profit}</span></div>
+                    <div style="font-size:0.8rem;color:#4b6e85;margin-top:10px;text-align:right;">利润/件 ${p.profit}</div>
+                `;
+                productGrid.appendChild(card);
+            }
+        }
+
+        // 重置所有
+        function resetGame(newRound = 1) {
+            round = newRound;
+            sellerChoices.fill(-1);
+            buyerChoices.fill(-1);
+            stats.forEach(s => { s.sellerCount = 0; s.buyerCount = 0; s.sales = 0; s.profit = 0; });
+            document.querySelectorAll('.choice-btn').forEach(btn => btn.classList.remove('active'));
+            updateSelectedCounts();
+            computeTrade();
+            renderCards();
+            roundDisplay.textContent = `第 ${round} 轮`;
+            messageDisplay.textContent = '已重置，请开始选择';
+            messageDisplay.style.background = '#4a6a7f';
+        }
+
+        // 确认交易
+        function confirmTrade() {
+            const { s, b } = updateSelectedCounts();
+            if (s < SELLER_COUNT || b < BUYER_COUNT) {
+                messageDisplay.textContent = `⚠️ 还有参与者未选择！卖家剩余 ${SELLER_COUNT - s} 人，买家剩余 ${BUYER_COUNT - b} 人`;
+                messageDisplay.style.background = '#b13e3e';
+                return;
+            }
+            computeTrade();
+            renderCards();
+            messageDisplay.textContent = '✅ 交易统计完成！';
+            messageDisplay.style.background = '#1f7b4d';
+        }
+
+        // 选择按钮逻辑
+        function setupChoiceButtons() {
+            document.querySelectorAll('.choice-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const role = this.dataset.role;
+                    const product = parseInt(this.dataset.product);
+                    const arr = role === 'seller' ? sellerChoices : buyerChoices;
+                    const label = role === 'seller' ? '卖家' : '买家';
+                    const total = role === 'seller' ? SELLER_COUNT : BUYER_COUNT;
+
+                    const idx = arr.indexOf(-1);
+                    if (idx === -1) {
+                        messageDisplay.textContent = `所有${label}已完成选择！请点击「确认交易」或重置`;
+                        messageDisplay.style.background = '#b13e3e';
+                        return;
+                    }
+
+                    arr[idx] = product;
+                    this.classList.add('active');
+                    const { s, b } = updateSelectedCounts();
+                    
+                    // 实时更新卖家/买家数量（不需要等确认）
+                    computeTrade();
+                    renderCards();
+
+                    if (s === SELLER_COUNT && b === BUYER_COUNT) {
+                        messageDisplay.textContent = '🎉 所有人已选择完毕！请点击「确认交易 & 统计」';
+                        messageDisplay.style.background = '#1f7b4d';
+                    } else {
+                        messageDisplay.textContent = `⏳ 已选：卖家 ${s}/${SELLER_COUNT}，买家 ${b}/${BUYER_COUNT}`;
+                        messageDisplay.style.background = '#2a5f7a';
+                    }
+                });
+            });
+        }
+
+        // 初始化
+        function init() {
+            resetGame(1);
+            setupChoiceButtons();
+
+            document.getElementById('confirmTradeBtn').addEventListener('click', confirmTrade);
+            document.getElementById('resetRoundBtn').addEventListener('click', function() {
+                if (round === 1) resetGame(2);
+                else resetGame(2);
+            });
+            document.getElementById('resetAllBtn').addEventListener('click', function() { resetGame(1); });
+            document.querySelector('h1').addEventListener('dblclick', function() { resetGame(1); });
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
